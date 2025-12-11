@@ -1,0 +1,21 @@
+{
+  "name": "workflow-automation-platform",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.20.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "lint": "turbo run lint"
+  },
+  "devDependencies": {
+    "turbo": "^2.6.0"
+  },
+  "dependencies": {
+    "nanoid": "^5.1.6"
+  }
+}

@@ -1,0 +1,37 @@
+
+# Node
+node_modules/
+.pnpm-store/
+
+.turbo/
+apps/**/node_modules/
+packages/**/node_modules/
+/.env
+.env.local
+/.vercel
+
+# Build output
+dist/
+build/
+.out/
+.vercel/output/
+
+# Vite cache
+.vite/
+*.log
+
+# IDEs and tooling
+.idea/
+.vscode/
+*.DS_Store
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# OS and misc
+Thumbs.db
+.DS_Store
+*.zip
+
