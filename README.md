@@ -2,6 +2,10 @@
 
 This repository contains a TurboRepo monorepo with a Vite + React TypeScript app in `apps/revenue-management`.
 
+## Live Demo
+
+Check out the live demo: [https://workflow-automation-platform-revenu.vercel.app/](https://workflow-automation-platform-revenu.vercel.app/))
+
 Quickstart
 
 1. Install (requires Node >= 18 and pnpm):
@@ -40,3 +44,8 @@ Tech stack
 - react-hot-toast
 - React Router
 # workflow-automation-platform
+![Workflow Automation](https://raw.githubusercontent.com/ravindrakumarkumawat/project-assets/main/assets/workflow-automation-platform/workflow-automation-platform01.png)
+
+![Workflow Automation](https://raw.githubusercontent.com/ravindrakumarkumawat/project-assets/main/assets/workflow-automation-platform/workflow-automation-platform02.png)
+
+![Workflow Automation](https://raw.githubusercontent.com/ravindrakumarkumawat/project-assets/main/assets/workflow-automation-platform/workflow-automation-platform03.png)
