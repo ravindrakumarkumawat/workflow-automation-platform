@@ -1,7 +1,7 @@
 import { getState } from '../store';
 import { Workflow } from '../types/workflow';
 
-const API_BASE = 'https://rubik.valyx.com/api/workflow';
+const API_BASE = 'https://rubik.valyx.com/workflow';
 
 class APIError extends Error {
   constructor(public statusCode: number, message: string) {
@@ -51,22 +51,21 @@ const retry = async (
   }
 };
 
-export async function fetchWorkflow(id: string): Promise<Workflow> {
+export async function fetchWorkflow(id: string) {
   try {
-    const res = await retry(() => fetch(`${API_BASE}/${encodeURIComponent(id)}`));
+    const res = await retry(() =>
+      fetch(`${API_BASE}s/${encodeURIComponent(id)}`)
+    );
     const data = await res.json();
-    
-    // Validate response structure
-    if (!data.nodes || !Array.isArray(data.nodes) || !data.edges || !Array.isArray(data.edges)) {
-      throw new Error('Invalid workflow format received from server');
+
+    // Validate minimal structure
+    if (!data.definition) {
+      throw new Error("Invalid workflow response: missing definition");
     }
-    
-    return { id, ...data };
+
+    return data; // ← return whole backend response
   } catch (error: any) {
-    if (error instanceof APIError) {
-      throw error;
-    }
-    throw new Error(error.message || 'Unable to fetch workflow');
+    throw new Error(error.message || "Unable to fetch workflow");
   }
 }
 
@@ -118,7 +117,7 @@ export async function validateWorkflowOnServer(id: string): Promise<{ valid: boo
         headers: { 'Content-Type': 'application/json' }
       })
     );
-    
+
     return await res.json();
   } catch (error: any) {
     // Validation endpoint might not exist, return client-side validation result

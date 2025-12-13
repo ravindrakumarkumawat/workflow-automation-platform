@@ -9,32 +9,49 @@ import { exportWorkflow, exportAsYAML, importWorkflow } from './utils/exportImpo
 import { validateWorkflow } from './utils/validation';
 import toast, { Toaster } from 'react-hot-toast';
 
-const WORKFLOW_ID = 'dibakarjayjot@gmail.com';
-
 export default function App() {
+  const persistedId = typeof window !== 'undefined' ? localStorage.getItem('workflow_id') || '' : '';
+  const DEFAULT_WORKFLOW_ID = 'twflow_b210db0a85';
+  const [workflowId, setWorkflowId] = useState<string>(persistedId || DEFAULT_WORKFLOW_ID);
   const selectedNode = useStore((s) => s.selectedNode);
-  const setInitialData = useStore((s) => s.setInitialData);
+  const loadWorkflowFromApi = useStore((s) => s.loadWorkflowFromApi);
   const nodes = useStore((s) => s.nodes);
   const edges = useStore((s) => s.edges);
   const [loading, setLoading] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    setLoading(true);
-    fetchWorkflow(WORKFLOW_ID)
-      .then(({ nodes, edges }) => {
-        setInitialData(nodes as any, edges as any);
-        toast.success('Workflow loaded');
-      })
-      .catch((error) => {
-        toast.error(error.message || 'Failed to load workflow');
-      })
-      .finally(() => setLoading(false));
-  }, []);
+useEffect(() => {
+  if (typeof window !== 'undefined' && !persistedId && workflowId) {
+    try {
+      localStorage.setItem('workflow_id', workflowId);
+    } catch (e) {}
+  }
 
+  const load = async (id: string) => {
+    setLoading(true);
+    try {
+      const apiResponse = await fetchWorkflow(id);
+      loadWorkflowFromApi(apiResponse);
+      toast.success("Workflow loaded");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to load workflow");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (workflowId) {
+    load(workflowId);
+  }
+}, [workflowId]);
   const handleSave = async () => {
-    const validation = validateWorkflow({ id: WORKFLOW_ID, nodes: nodes as any, edges: edges as any });
+    if (!workflowId) {
+      toast.error('Set a Workflow ID before saving');
+      return;
+    }
+
+    const validation = validateWorkflow({ id: workflowId, nodes: nodes as any, edges: edges as any });
     if (!validation.valid) {
       validation.errors.forEach(err => toast.error(err));
       return;
@@ -42,7 +59,7 @@ export default function App() {
 
     setLoading(true);
     try {
-      await saveWorkflow(WORKFLOW_ID);
+      await saveWorkflow(workflowId);
       toast.success('Workflow saved successfully!');
     } catch (e: any) {
       toast.error(e.message || 'Failed to save workflow.');
@@ -52,13 +69,25 @@ export default function App() {
   };
 
   const handleExport = () => {
-    exportWorkflow({ id: WORKFLOW_ID, nodes: nodes as any, edges: edges as any });
+    if (!workflowId) {
+      toast.error('Set a Workflow ID before exporting');
+      setShowMenu(false);
+      return;
+    }
+
+    exportWorkflow({ id: workflowId, nodes: nodes as any, edges: edges as any });
     toast.success('Workflow exported as JSON');
     setShowMenu(false);
   };
 
   const handleExportYAML = () => {
-    exportAsYAML({ id: WORKFLOW_ID, nodes: nodes as any, edges: edges as any });
+    if (!workflowId) {
+      toast.error('Set a Workflow ID before exporting');
+      setShowMenu(false);
+      return;
+    }
+
+    exportAsYAML({ id: workflowId, nodes: nodes as any, edges: edges as any });
     toast.success('Workflow exported as YAML');
     setShowMenu(false);
   };
@@ -74,21 +103,22 @@ export default function App() {
 
     try {
       const workflow = await importWorkflow(file);
+
       const validation = validateWorkflow(workflow as any);
-      
       if (!validation.valid) {
         validation.errors.forEach(err => toast.error(err));
         return;
       }
 
-      setInitialData(workflow.nodes as any, workflow.edges as any);
-      toast.success('Workflow imported successfully');
+      loadWorkflowFromApi(workflow);
+
+      toast.success("Workflow imported successfully");
     } catch (error: any) {
-      toast.error(error.message || 'Failed to import workflow');
+      toast.error(error.message || "Failed to import workflow");
     }
 
     if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+      fileInputRef.current.value = "";
     }
   };
 
@@ -149,8 +179,15 @@ export default function App() {
               <span className="font-medium text-white">{edges.length}</span> connections
             </div>
             <div className="w-px h-6 bg-slate-700"></div>
-            <div className="text-xs text-slate-500">
-              ID: <span className="font-mono text-slate-400">{WORKFLOW_ID.substring(0, 12)}...</span>
+            <div className="text-xs text-slate-500 flex items-center gap-2">
+              <div className="text-xs text-slate-400">ID:</div>
+              <input
+                value={workflowId}
+                onChange={(e) => setWorkflowId(e.target.value)}
+                onBlur={(e) => localStorage.setItem('workflow_id', e.target.value)}
+                placeholder="Enter workflow id"
+                className="bg-slate-800/50 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-300 w-56"
+              />
             </div>
           </div>
 

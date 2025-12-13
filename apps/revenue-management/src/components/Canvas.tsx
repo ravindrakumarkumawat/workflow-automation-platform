@@ -1,151 +1,134 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import {
   ReactFlow,
   Background,
   Controls,
   useReactFlow,
-  useNodesState,
-  useEdgesState,
-  addEdge,
   Node,
   Edge,
   Connection,
-  ReactFlowInstance,
   NodeTypes,
   OnConnect,
-  OnNodesChange,
-  OnEdgesChange,
   applyNodeChanges,
   applyEdgeChanges
 } from '@xyflow/react';
+
 import { useStore } from '../store';
 import { nanoid } from 'nanoid';
-import { WorkflowNode } from './WorkflowNode';
+
+import { Swimlanes } from './Swimlanes';
+import { TriggerNode } from "./nodes/TriggerNode";
+import { ControllerNode } from "./nodes/ControllerNode";
+import { ActivityNode } from "./nodes/ActivityNode";
+
+import { getEdgeColor } from "../utils/getEdgeColor";
+import { useAnimatedLayout } from "../hooks/useAnimatedLayout";
 
 function CanvasInner() {
   const nodes = useStore((s) => s.nodes);
   const edges = useStore((s) => s.edges);
-  const setInitialData = useStore((s) => s.setInitialData);
+
+  const updateNodes = useStore((s) => s.updateNodes);
+  const updateEdges = useStore((s) => s.updateEdges);
   const setSelectedNode = useStore((s) => s.setSelectedNode);
-  const selectedNode = useStore((s) => s.selectedNode);
+
   const reactFlowInstance = useReactFlow();
 
-  const nodeTypes = useMemo<NodeTypes>(
-    () => ({
-      default: WorkflowNode as any
-    }),
-    []
-  );
+  useAnimatedLayout(nodes);
+
+  const nodeTypes = useMemo<NodeTypes>(() => ({
+    trigger: TriggerNode,
+    controller: ControllerNode,
+    activity: ActivityNode
+  }), []);
 
   const onConnect: OnConnect = (connection: Connection) => {
     const targetNode = nodes.find(n => n.id === connection.target);
-    if (targetNode?.data?.type === 'trigger') {
-      alert('Trigger nodes cannot have incoming edges');
+
+    if (targetNode?.data?.type === "trigger") {
+      alert("Trigger cannot have incoming edges");
       return;
     }
-    
-    const newEdge = { ...connection, id: `${connection.source}-${connection.target}` } as Edge;
-    setInitialData(nodes, [...edges, newEdge]);
+
+    const newEdge: Edge = {
+      ...connection,
+      id: nanoid()
+    };
+
+    updateEdges(prev => [...prev, newEdge]);
   };
 
   const onDrop = useCallback((event: React.DragEvent) => {
     event.preventDefault();
-    event.stopPropagation();
 
-    const type = event.dataTransfer.getData('application/reactflow');
-    
-    if (!type) {
-      return;
-    }
+    const type = event.dataTransfer.getData("application/reactflow");
+    const templateRaw = event.dataTransfer.getData("application/node-template");
 
-    // Get the bounds of the ReactFlow container
+    if (!type) return;
+
     const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
-
-    // Screen coordinates relative to the flow container
-    const clientPos = {
+    const position = reactFlowInstance.project({
       x: event.clientX - bounds.left,
-      y: event.clientY - bounds.top,
-    };
+      y: event.clientY - bounds.top
+    });
 
-    // Prefer using the ReactFlow instance's `project` to convert screen coords
-    // to flow coordinates (handles zoom & pan). Fallback to clientPos.
-    let position = clientPos as { x: number; y: number };
-    try {
-      const rf = reactFlowInstance as any;
-      if (rf && typeof rf.project === 'function') {
-        position = rf.project(clientPos);
-      }
-    } catch (err) {
-      // ignore and use clientPos
-    }
+    let template = null;
+    try { template = JSON.parse(templateRaw); } catch {}
 
-    const id = nanoid();
-    
-    if (type === 'trigger' && nodes.some((n) => n.data?.type === 'trigger')) {
-      alert('Only one trigger node allowed');
+    const nodeType = template?.type || type;
+
+    if (nodeType === "trigger" && nodes.some(n => n.data?.type === "trigger")) {
+      alert("Only one trigger allowed");
       return;
     }
 
     const newNode: Node = {
-      id,
+      id: nanoid(),
+      type: nodeType,
       position,
-      data: { label: `${type} node`, type },
-      type: 'default',
+      data: {
+        label: template?.label || `${nodeType} node`,
+        type: nodeType,
+        params: template?.params || {},
+        templateName: template?.name,
+        schema: template?.schema
+      }
     };
-    
-    setInitialData([...nodes, newNode], edges);
-  }, [nodes, edges, setInitialData]);
 
-  const onDragOver = useCallback((event: React.DragEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    event.dataTransfer.dropEffect = 'move';
-  }, []);
+    updateNodes(prev => [...prev, newNode]);
+  }, [nodes]);
 
-  const onNodesChange: OnNodesChange = useCallback(
-    (changes) => {
-      const updatedNodes = applyNodeChanges(changes, nodes);
-      setInitialData(updatedNodes, edges);
-    },
-    [nodes, edges, setInitialData]
-  );
+  const coloredEdges = edges.map(e => {
+    const src = nodes.find(n => n.id === e.source);
+    const tgt = nodes.find(n => n.id === e.target);
 
-  const onEdgesChange: OnEdgesChange = useCallback(
-    (changes) => {
-      const updatedEdges = applyEdgeChanges(changes, edges);
-      setInitialData(nodes, updatedEdges);
-    },
-    [nodes, edges, setInitialData]
-  );
+    const color = getEdgeColor(src, tgt);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
-    if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNode) {
-      const updatedNodes = nodes.filter(n => n.id !== selectedNode.id);
-      const updatedEdges = edges.filter(
-        edge => edge.source !== selectedNode.id && edge.target !== selectedNode.id
-      );
-      setInitialData(updatedNodes, updatedEdges);
-      setSelectedNode(null);
-    }
-  }, [selectedNode, nodes, edges, setInitialData, setSelectedNode]);
+    return {
+      ...e,
+      style: { stroke: color, strokeWidth: 2 },
+      markerEnd: { type: "arrow", color }
+    };
+  });
 
   return (
-    <div className="w-full h-full" onKeyDown={handleKeyDown} tabIndex={0}>
+    <div className="w-full h-full" tabIndex={0}>
       <ReactFlow
-        nodes={nodes.map(n => ({
-          ...n,
-          selected: selectedNode?.id === n.id
-        }))}
-        edges={edges}
-        onConnect={onConnect}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onNodeClick={(_, node) => setSelectedNode(node)}
+        nodes={nodes}
+        edges={coloredEdges}
         nodeTypes={nodeTypes}
+        onConnect={onConnect}
+        onNodeClick={(_, node) => setSelectedNode(node)}
+        onNodesChange={(changes) => updateNodes(applyNodeChanges(changes, nodes))}
+        onEdgesChange={(changes) => updateEdges(applyEdgeChanges(changes, edges))}
         onDrop={onDrop}
-        onDragOver={onDragOver}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+        }}
         fitView
       >
+        <Swimlanes />
         <Background />
         <Controls />
       </ReactFlow>
