@@ -1,15 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useNodeTypes } from '../hooks/useNodeTypes';
+import { NodeDisplay } from './nodes/NodeDisplay';
+import toast from 'react-hot-toast';
 
-/**
- * Visual category definitions (same as your original NODE_TYPES)
- */
 const NODE_TYPES = [
   {
     id: 'trigger',
     label: 'Trigger',
     description: 'Starting point of workflow',
-    icon: '▶',
+    icon: '🚀',
     bgGradient: 'from-blue-600 to-blue-700',
     borderColor: 'border-blue-500',
   },
@@ -25,16 +24,12 @@ const NODE_TYPES = [
     id: 'activity',
     label: 'Activity',
     description: 'Execute action',
-    icon: '📦',
+    icon: '⚡',
     bgGradient: 'from-teal-600 to-teal-700',
     borderColor: 'border-teal-500',
   },
 ] as const;
 
-/**
- * Map API group keys -> our visual category id.
- * API returns keys like "activities", "controllers", "triggers".
- */
 const API_KEY_TO_ID: Record<string, string> = {
   activities: 'activity',
   controllers: 'controller',
@@ -60,7 +55,7 @@ export function Sidebar() {
     return Object.entries(nodeTypes)
       .filter(([key]) => key !== 'total_count')
       .map(([apiKey, value]: [string, any]) => {
-        const id = API_KEY_TO_ID[apiKey] || apiKey; // fallback to raw key if unknown
+        const id = API_KEY_TO_ID[apiKey] || apiKey;
         const style = TYPE_STYLES[id];
 
         const items: Array<{ name: string; label: string; description?: string; type: string }> =
@@ -68,7 +63,7 @@ export function Sidebar() {
             name,
             label: name
               .replace(/_/g, ' ')
-              .replace(/\b\w/g, (c) => c.toUpperCase()), // "hello_world_activity" -> "Hello World Activity"
+              .replace(/\b\w/g, (c) => c.toUpperCase()),
             description: undefined,
             type: id,
           }));
@@ -87,13 +82,12 @@ export function Sidebar() {
   }, [nodeTypes, TYPE_STYLES]);
 
   const handleDragStart = (event: React.DragEvent, node: { name: string; label: string; type: string }) => {
-    // Keep backward compatibility: Canvas expects category in application/reactflow
     event.dataTransfer.setData('application/reactflow', node.type);
-    // Also include the full node template so Canvas can read defaults/schema if needed later
+    
     try {
       event.dataTransfer.setData('application/node-template', JSON.stringify(node));
     } catch (e) {
-      // ignore serialization errors
+      toast.error('Error while dragging..', { position: 'top-center' })
     }
     event.dataTransfer.effectAllowed = 'move';
     setDragging(node.name || node.type);
@@ -101,7 +95,6 @@ export function Sidebar() {
 
   const handleDragEnd = () => setDragging(null);
 
-  // Loading / Error UIs (keeps your look)
   if (loading) {
     return (
       <div className="w-72 bg-gradient-to-b from-slate-900 to-slate-950 p-6 border-r border-slate-700 flex flex-col h-full">
@@ -142,17 +135,10 @@ export function Sidebar() {
                   draggable
                   onDragStart={(e) => handleDragStart(e, tpl)}
                   onDragEnd={handleDragEnd}
-                  className={`p-3 rounded cursor-move transition-all
-                    bg-gradient-to-br ${group.bgGradient} ${group.borderColor} border
-                    ${dragging === tpl.name ? 'opacity-40 scale-95' : 'hover:shadow-lg hover:-translate-y-0.5 hover:border-slate-500'}`}
+                  className={`cursor-move transition-all
+                    ${dragging === tpl.name ? 'opacity-40 scale-95' : 'hover:shadow-lg hover:-translate-y-0.5'}`}
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl">{group.icon}</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-white">{tpl.label}</p>
-                      {group.description && <p className="text-xs text-slate-400 mt-1">{group.description}</p>}
-                    </div>
-                  </div>
+                  <NodeDisplay type={tpl.type as any} label={tpl.label} />
                 </div>
               ))}
             </div>

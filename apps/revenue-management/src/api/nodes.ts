@@ -15,7 +15,7 @@ export interface NodeTypeSchemaField {
 
 export interface NodeTemplateDTO {
   type: 'trigger' | 'controller' | 'activity';
-  name: string; // unique identifier e.g. email_trigger
+  name: string;
   label: string;
   description?: string;
   icon?: string;

@@ -14,7 +14,6 @@ export interface NodeData {
 }
 
 export interface WorkflowNode extends Node {
-  // Ensure compatibility with React Flow Node `data` index signature
   data: NodeData & Record<string, unknown>;
 }
 

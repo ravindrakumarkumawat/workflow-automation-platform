@@ -21,7 +21,6 @@ export const importWorkflow = (file: File): Promise<Workflow> => {
         const content = e.target?.result as string;
         const workflow = JSON.parse(content) as Workflow;
         
-        // Validate imported workflow structure
         if (!workflow.nodes || !workflow.edges) {
           throw new Error('Invalid workflow format: missing nodes or edges');
         }

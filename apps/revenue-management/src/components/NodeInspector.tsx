@@ -13,9 +13,6 @@ export function NodeInspector() {
   const nodeId = selectedNode.id;
   const nodeType = selectedNode.data?.type;
 
-  // ---------------------------
-  // 🔥 Update Label
-  // ---------------------------
   const updateLabel = (label: string) => {
     updateNodes((nodes) =>
       nodes.map((node) =>
@@ -24,9 +21,6 @@ export function NodeInspector() {
     );
   };
 
-  // ---------------------------
-  // 🔥 Update Param
-  // ---------------------------
   const updateParam = (key: string, value: any) => {
     updateNodes((nodes) =>
       nodes.map((node) =>
@@ -43,17 +37,11 @@ export function NodeInspector() {
     );
   };
 
-  // ---------------------------
-  // 🔥 Add dynamic param
-  // ---------------------------
   const addParam = () => {
     const key = `param_${Date.now()}`;
     updateParam(key, "");
   };
 
-  // ---------------------------
-  // 🔥 Remove param
-  // ---------------------------
   const removeParam = (key: string) => {
     updateNodes((nodes) =>
       nodes.map((node) =>
@@ -72,9 +60,6 @@ export function NodeInspector() {
     );
   };
 
-  // ---------------------------
-  // 🔥 Apply Template (fixed)
-  // ---------------------------
   const applyTemplate = (templateId: string) => {
     const template = getNodeTemplate(templateId);
     if (!template) return;
@@ -85,14 +70,14 @@ export function NodeInspector() {
           ? node
           : {
               ...node,
-              type: template.type, // 🔥 ensure UI nodeType maps correctly
+              type: template.type,
               data: {
                 ...node.data,
                 label: template.defaultLabel,
                 icon: template.icon,
                 description: template.description,
                 params: template.defaultParams,
-                type: template.type, // 🔥 keep consistent
+                type: template.type,
                 templateName: template.name,
               },
             }
@@ -102,9 +87,6 @@ export function NodeInspector() {
     setShowTemplates(false);
   };
 
-  // ---------------------------
-  // 🔥 UI type configs
-  // ---------------------------
   const typeConfig = {
     trigger: { color: 'from-blue-900 to-blue-950', label: 'Trigger' },
     controller: { color: 'from-purple-900 to-purple-950', label: 'Controller' },
@@ -115,9 +97,6 @@ export function NodeInspector() {
 
   const templates = getNodeTemplatesByType(nodeType);
 
-  // ---------------------------
-  // 🔥 Dynamic schema loading
-  // ---------------------------
   const templateName = selectedNode.data?.templateName || null;
   const { schema: nodeSchema, loading: schemaLoading } = useNodeSchema(templateName);
 
@@ -245,7 +224,6 @@ export function NodeInspector() {
               );
             })
           ) : (
-            // Manual params fallback
             Object.entries(selectedNode.data?.params || {}).map(([key, value]) => (
               <div key={key} className="p-3 bg-slate-700 border border-slate-600 rounded-lg">
                 <div className="flex justify-between mb-2">

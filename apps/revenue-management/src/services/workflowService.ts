@@ -1,5 +1,4 @@
 import { getState } from '../store';
-import { Workflow } from '../types/workflow';
 
 const API_BASE = 'https://rubik.valyx.com/workflow';
 
@@ -58,69 +57,50 @@ export async function fetchWorkflow(id: string) {
     );
     const data = await res.json();
 
-    // Validate minimal structure
     if (!data.definition) {
       throw new Error("Invalid workflow response: missing definition");
     }
 
-    return data; // ← return whole backend response
+    return data;
   } catch (error: any) {
     throw new Error(error.message || "Unable to fetch workflow");
   }
 }
 
-export async function saveWorkflow(id: string): Promise<Workflow> {
+export async function saveWorkflow(id: string): Promise<any> {
   const { nodes, edges } = getState();
-  
+
   try {
-    const payload = { nodes, edges };
-    
+    const apiNodes = nodes.map((node) => ({
+      nodeId: node.id,
+      nodeType: node.type,
+      nodeName: node.data?.label || "",
+      params: node.data?.params || {}
+    }));
+
+    const apiEdges = edges.map((edge, idx) => ({
+      edgeId: edge.id.split('**')[0] || `edge_${idx}`,
+      sourceNodeId: edge.source,
+      targetNodeId: edge.target
+    }));
+
+    const payload = {
+      workflowName: id, 
+      nodes: apiNodes,
+      edges: apiEdges,
+    };
+
     const res = await retry(() =>
-      fetch(`${API_BASE}/${encodeURIComponent(id)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+      fetch(`${API_BASE}/update/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
-      })
-    );
-    
-    const data = await res.json();
-    return { id, ...data };
-  } catch (error: any) {
-    if (error instanceof APIError) {
-      throw error;
-    }
-    throw new Error(error.message || 'Unable to save workflow');
-  }
-}
-
-export async function deleteWorkflow(id: string): Promise<void> {
-  try {
-    await retry(() =>
-      fetch(`${API_BASE}/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' }
-      })
-    );
-  } catch (error: any) {
-    if (error instanceof APIError) {
-      throw error;
-    }
-    throw new Error(error.message || 'Unable to delete workflow');
-  }
-}
-
-export async function validateWorkflowOnServer(id: string): Promise<{ valid: boolean; errors?: string[] }> {
-  try {
-    const res = await retry(() =>
-      fetch(`${API_BASE}/${encodeURIComponent(id)}/validate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
       })
     );
 
     return await res.json();
+
   } catch (error: any) {
-    // Validation endpoint might not exist, return client-side validation result
-    return { valid: false, errors: ['Server-side validation unavailable'] };
+    throw new Error(error.message || "Unable to save workflow");
   }
 }

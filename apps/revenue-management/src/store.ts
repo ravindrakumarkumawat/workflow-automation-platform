@@ -26,13 +26,12 @@ export const useStore = create<WorkflowState>((set) => ({
       const rawNodes = Object.values(def.nodes || {});
       const rawEdges = def.edges || [];
 
-      // Normalize nodes for Canvas
       const nodes: Node[] = rawNodes.map((n: any) => {
         const nodeType = n.nodeType?.toLowerCase() || "activity";
 
         return {
           id: n.nodeId,
-          type: nodeType, // <-- IMPORTANT: matches nodeTypes in Canvas
+          type: nodeType,
           position: { x: 0, y: 0 },
 
           data: {
@@ -47,15 +46,13 @@ export const useStore = create<WorkflowState>((set) => ({
         };
       });
 
-      // Normalize edges (ensure ReactFlow-safe IDs)
       const edges: Edge[] = rawEdges.map((e: any, idx: number) => ({
-        id: `rf-${e.fromNodeId}-${e.toNodeId}-${idx}`,
+        id: `${e.edgeName}**-${e.fromNodeId}-${e.toNodeId}-${idx}`,
         source: e.fromNodeId,
         target: e.toNodeId,
         type: "default",
       }));
 
-      // Apply auto layout
       const layout = applyAutoLayout(nodes, edges);
 
       return {

@@ -13,7 +13,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('Uncaught error:', error, errorInfo);
-    toast.error('Something went wrong. Please refresh.');
+    toast.error('Something went wrong. Please refresh.', { position: 'top-center' });
   }
 
   render() {

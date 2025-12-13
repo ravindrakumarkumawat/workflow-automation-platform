@@ -10,7 +10,8 @@ import {
   NodeTypes,
   OnConnect,
   applyNodeChanges,
-  applyEdgeChanges
+  applyEdgeChanges,
+  MarkerType
 } from '@xyflow/react';
 
 import { useStore } from '../store';
@@ -23,17 +24,17 @@ import { ActivityNode } from "./nodes/ActivityNode";
 
 import { getEdgeColor } from "../utils/getEdgeColor";
 import { useAnimatedLayout } from "../hooks/useAnimatedLayout";
+import toast from 'react-hot-toast';
 
-function CanvasInner() {
+function CanvasContent() {
   const nodes = useStore((s) => s.nodes);
   const edges = useStore((s) => s.edges);
-
   const updateNodes = useStore((s) => s.updateNodes);
   const updateEdges = useStore((s) => s.updateEdges);
   const setSelectedNode = useStore((s) => s.setSelectedNode);
 
   const reactFlowInstance = useReactFlow();
-
+  
   useAnimatedLayout(nodes);
 
   const nodeTypes = useMemo<NodeTypes>(() => ({
@@ -66,10 +67,9 @@ function CanvasInner() {
 
     if (!type) return;
 
-    const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const position = reactFlowInstance.project({
-      x: event.clientX - bounds.left,
-      y: event.clientY - bounds.top
+    const position = reactFlowInstance.screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY
     });
 
     let template = null;
@@ -78,7 +78,7 @@ function CanvasInner() {
     const nodeType = template?.type || type;
 
     if (nodeType === "trigger" && nodes.some(n => n.data?.type === "trigger")) {
-      alert("Only one trigger allowed");
+      toast.error("Only one trigger allowed", { position: 'top-center' });
       return;
     }
 
@@ -96,9 +96,9 @@ function CanvasInner() {
     };
 
     updateNodes(prev => [...prev, newNode]);
-  }, [nodes]);
+  }, [nodes, updateNodes, reactFlowInstance]);
 
-  const coloredEdges = edges.map(e => {
+  const coloredEdges: Edge[] = edges.map(e => {
     const src = nodes.find(n => n.id === e.source);
     const tgt = nodes.find(n => n.id === e.target);
 
@@ -107,7 +107,7 @@ function CanvasInner() {
     return {
       ...e,
       style: { stroke: color, strokeWidth: 2 },
-      markerEnd: { type: "arrow", color }
+      markerEnd: { type: "arrow" as MarkerType, color }
     };
   });
 
@@ -137,5 +137,5 @@ function CanvasInner() {
 }
 
 export function Canvas() {
-  return <CanvasInner />;
+  return <CanvasContent />;
 }
